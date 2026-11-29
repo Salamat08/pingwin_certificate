@@ -1,0 +1,346 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111111">
+  <title>PINGWIN — генератор сертификатов</title>
+  <style id="print-page-style"></style>
+  <style>
+    @font-face {
+      font-family: "Foglihten";
+      src: url("FoglihtenNo06.otf") format("opentype");
+      font-display: swap;
+    }
+
+    :root {
+      color-scheme: light;
+      --ink: #171717;
+      --muted: #737373;
+      --line: #e2e2df;
+      --canvas: #f5f5f2;
+      --gold: #b68a2e;
+      --radius: 18px;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    body { margin: 0; color: var(--ink); background: var(--canvas); }
+    button, input, textarea, select { font: inherit; }
+    button { cursor: pointer; }
+
+    .app { max-width: 1520px; margin: 0 auto; padding: 28px; }
+    header { display: flex; justify-content: space-between; align-items: start; gap: 24px; margin-bottom: 24px; }
+    .brand { display: flex; align-items: center; gap: 14px; }
+    .brand-mark { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; color: #fff; background: var(--ink); font-family: Foglihten, Georgia, serif; font-size: 24px; }
+    h1 { margin: 0; font-family: Foglihten, Georgia, serif; font-size: clamp(28px, 3.3vw, 42px); font-weight: 400; letter-spacing: .02em; }
+    .subtitle { margin: 3px 0 0; color: var(--muted); font-size: 14px; }
+    .format-badge { padding: 9px 12px; border: 1px solid var(--line); border-radius: 999px; background: #fff; color: #4b4b4b; font-size: 13px; white-space: nowrap; }
+
+    .workspace { display: grid; grid-template-columns: 370px minmax(0, 1fr); gap: 24px; align-items: start; }
+    .panel, .preview-panel { border: 1px solid var(--line); border-radius: var(--radius); background: #fff; box-shadow: 0 12px 32px rgba(0, 0, 0, .035); }
+    .panel { padding: 22px; }
+    .panel + .panel { margin-top: 14px; }
+    h2 { margin: 0 0 14px; font-size: 15px; letter-spacing: .02em; }
+    .format-options { display: grid; gap: 10px; }
+    .format-option { position: relative; display: grid; grid-template-columns: 51px 1fr; align-items: center; gap: 12px; min-height: 66px; padding: 10px; border: 1px solid var(--line); border-radius: 12px; cursor: pointer; }
+    .format-option:has(input:checked) { border-color: var(--ink); box-shadow: 0 0 0 1px var(--ink); }
+    .format-option input { position: absolute; opacity: 0; }
+    .mini-paper { position: relative; overflow: hidden; border: 1px solid #d4d4d4; background: #f8f8f8; }
+    .mini-paper.a4 { width: 48px; height: 34px; }
+    .mini-paper.euro { width: 48px; height: 23px; }
+    .mini-paper.game { width: 34px; height: 48px; justify-self: center; }
+    .mini-paper::after { content: ""; position: absolute; inset: 4px; border: 1px solid rgba(182, 138, 46, .8); border-radius: 50%; }
+    .format-option strong { display: block; font-size: 14px; }
+    .format-option small { display: block; margin-top: 2px; color: var(--muted); font-size: 12px; }
+
+    .fields { display: grid; gap: 13px; }
+    label { display: grid; gap: 6px; color: #4b4b4b; font-size: 13px; font-weight: 600; }
+    input[type="text"], input[type="number"], textarea, select { width: 100%; border: 1px solid #d5d5d1; border-radius: 10px; padding: 10px 11px; color: var(--ink); background: #fff; outline: none; }
+    input:focus, textarea:focus, select:focus { border-color: var(--ink); box-shadow: 0 0 0 3px rgba(0,0,0,.08); }
+    textarea { min-height: 62px; resize: vertical; line-height: 1.4; }
+    .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .range-row { display: grid; grid-template-columns: 1fr 56px; gap: 9px; align-items: center; }
+    input[type="range"] { width: 100%; accent-color: var(--ink); }
+    .range-value { padding: 8px 6px; border-radius: 8px; color: #565656; background: #f2f2ef; text-align: center; font-size: 12px; font-variant-numeric: tabular-nums; }
+    .check-row { display: flex; align-items: center; gap: 9px; color: #4b4b4b; font-size: 13px; font-weight: 500; }
+    .check-row input { width: 16px; height: 16px; accent-color: var(--ink); }
+
+    .actions { display: grid; gap: 10px; }
+    .button { display: inline-flex; justify-content: center; align-items: center; min-height: 44px; padding: 10px 14px; border: 1px solid var(--ink); border-radius: 10px; color: #fff; background: var(--ink); font-weight: 700; text-decoration: none; }
+    .button.secondary { color: var(--ink); background: #fff; }
+    .button:hover { transform: translateY(-1px); }
+    .hint { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.45; }
+
+    .preview-panel { min-width: 0; padding: 20px; }
+    .preview-heading { display: flex; justify-content: space-between; gap: 12px; align-items: center; margin-bottom: 16px; }
+    .preview-heading h2 { margin: 0; }
+    .sheet-info { color: var(--muted); font-size: 12px; }
+    .preview-stage { display: grid; place-items: center; min-height: 550px; padding: clamp(10px, 3vw, 42px); overflow: auto; border-radius: 12px; background: #ebebe7; }
+
+    .sheet { position: relative; flex: 0 0 auto; overflow: hidden; background: #fff; box-shadow: 0 12px 30px rgba(0, 0, 0, .18); }
+    .sheet.landscape { width: min(100%, 920px); aspect-ratio: 297 / 210; }
+    .sheet.portrait { width: min(100%, 650px); aspect-ratio: 210 / 297; }
+    .certificate { position: relative; overflow: hidden; width: 100%; height: 100%; background: #fff; }
+    .certificate-background { position: absolute; inset: 0; z-index: 1; display: block; width: 100%; height: 100%; object-fit: fill; user-select: none; }
+    .euro-stack { height: 100%; }
+    .euro-stack .certificate { height: 33.333333%; }
+    .cut-line { position: absolute; z-index: 4; right: 0; left: 0; height: 0; border-top: 1px dashed rgba(0, 0, 0, .48); pointer-events: none; }
+    .cut-line.one { top: 33.333333%; }
+    .cut-line.two { top: 66.666666%; }
+
+    .certificate-text { position: absolute; z-index: 2; top: var(--text-y); left: var(--text-x); width: min(88%, 100%); transform: translate(-50%, -50%); color: var(--text-color); text-align: center; line-height: .98; pointer-events: none; }
+    .certificate-text .amount { font-family: Foglihten, Georgia, serif; font-size: var(--text-size); white-space: pre-wrap; overflow-wrap: anywhere; }
+    .certificate-text .note { margin-top: .42em; font-family: Arial, sans-serif; font-size: calc(var(--text-size) * .26); font-weight: 500; letter-spacing: .03em; line-height: 1.18; white-space: pre-wrap; }
+
+    .metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 14px; }
+    .metric { padding: 11px 12px; border-radius: 10px; background: #f5f5f2; }
+    .metric span { display: block; color: var(--muted); font-size: 11px; }
+    .metric strong { display: block; margin-top: 3px; font-size: 14px; }
+
+    .print-root { display: none; }
+
+    @media (max-width: 980px) {
+      .workspace { grid-template-columns: 1fr; }
+      .settings { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+      .settings .panel + .panel { margin-top: 0; }
+      .actions { grid-column: 1 / -1; }
+    }
+    @media (max-width: 620px) {
+      .app { padding: 16px; }
+      header { align-items: flex-start; flex-direction: column; gap: 12px; }
+      .settings { display: block; }
+      .settings .panel + .panel { margin-top: 14px; }
+      .preview-panel { padding: 12px; }
+      .preview-stage { min-height: 0; padding: 8px; }
+      .two-col { grid-template-columns: 1fr; }
+      .metrics { grid-template-columns: 1fr; }
+    }
+
+    @media print {
+      * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      body { background: #fff; }
+      .app { display: none !important; }
+      .print-root { display: block !important; }
+      .print-sheet { position: relative; overflow: hidden; page-break-after: always; break-after: page; background: #fff; }
+      .print-sheet:last-child { page-break-after: auto; break-after: auto; }
+      .print-sheet.landscape { width: 297mm; height: 210mm; }
+      .print-sheet.portrait { width: 210mm; height: 297mm; }
+      .print-sheet .certificate-text { width: min(88%, 100%); }
+      .print-sheet.landscape .certificate-text { --text-size: var(--print-size-a4); }
+      .print-sheet.portrait .certificate-text { --text-size: var(--print-size-euro); }
+      .print-sheet .cut-line { border-color: rgba(0, 0, 0, .5); }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header>
+      <div class="brand">
+        <div class="brand-mark">P</div>
+        <div>
+          <h1>PINGWIN Certificate Studio</h1>
+          <p class="subtitle">Генератор сертификатов для печати на A4</p>
+        </div>
+      </div>
+      <div class="format-badge" id="format-badge">A4 · горизонтально</div>
+    </header>
+
+    <div class="workspace">
+      <aside class="settings">
+        <section class="panel">
+          <h2>Формат сертификата</h2>
+          <div class="format-options">
+            <label class="format-option">
+              <input type="radio" name="format" value="a4" checked>
+              <span class="mini-paper a4" aria-hidden="true"></span>
+              <span><strong>Обычный A4</strong><small>297 × 210 мм · 1 на листе</small></span>
+            </label>
+            <label class="format-option">
+              <input type="radio" name="format" value="euro">
+              <span class="mini-paper euro" aria-hidden="true"></span>
+              <span><strong>Евроформат</strong><small>210 × 99 мм · 3 на A4</small></span>
+            </label>
+            <label class="format-option">
+              <input type="radio" name="format" value="game30">
+              <span class="mini-paper game" aria-hidden="true"></span>
+              <span><strong>Игра — 30 минут</strong><small>Готовый лист A4 · 3 сертификата</small></span>
+            </label>
+            <label class="format-option">
+              <input type="radio" name="format" value="game60">
+              <span class="mini-paper game" aria-hidden="true"></span>
+              <span><strong>Игра — 1 час</strong><small>Готовый лист A4 · 3 сертификата</small></span>
+            </label>
+          </div>
+        </section>
+
+        <section class="panel">
+          <h2 id="text-settings-title">Текст на сертификате</h2>
+          <p id="template-note" class="hint" hidden>В этом шаблоне уже есть весь текст. Он печатается точно как в предоставленном PDF.</p>
+          <div class="fields" id="custom-text-fields">
+            <label>Сумма или главный текст
+              <input id="amount" type="text" value="50 000 ₸" maxlength="80" autocomplete="off">
+            </label>
+            <label>Дополнительный текст <span style="font-weight:400;color:#777">(необязательно)</span>
+              <textarea id="note" maxlength="140" placeholder="Например: для Алины"></textarea>
+            </label>
+          </div>
+          <div class="fields" style="margin-top:13px">
+            <div class="two-col">
+              <label id="color-control">Цвет текста
+                <input id="color" type="color" value="#151515" aria-label="Цвет текста">
+              </label>
+              <label>Копий листа
+                <input id="copies" type="number" min="1" max="100" value="1">
+              </label>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel" id="layout-settings">
+          <h2>Положение и размер</h2>
+          <div class="fields">
+            <label>Размер шрифта
+              <span class="range-row"><input id="size" type="range" min="18" max="180" value="142"><output id="size-value" class="range-value">142 px</output></span>
+            </label>
+            <label>По горизонтали
+              <span class="range-row"><input id="x" type="range" min="10" max="90" value="50"><output id="x-value" class="range-value">50%</output></span>
+            </label>
+            <label>По вертикали
+              <span class="range-row"><input id="y" type="range" min="10" max="90" value="57"><output id="y-value" class="range-value">57%</output></span>
+            </label>
+            <label class="check-row"><input id="guides" type="checkbox" checked> Печатать линии разреза в евроформате</label>
+          </div>
+        </section>
+
+        <section class="panel actions">
+          <button class="button" id="print" type="button">Печать / сохранить PDF</button>
+          <button class="button secondary" id="reset" type="button">Вернуть стандартные настройки</button>
+          <p class="hint">В окне печати выбери «Сохранить как PDF», если нужен PDF-файл. Масштаб — 100%, поля — «Нет».</p>
+        </section>
+      </aside>
+
+      <section class="preview-panel">
+        <div class="preview-heading">
+          <h2>Предпросмотр печатного листа</h2>
+          <span class="sheet-info" id="sheet-info">1 сертификат · 297 × 210 мм</span>
+        </div>
+        <div class="preview-stage" id="preview-stage"></div>
+        <div class="metrics">
+          <div class="metric"><span>Формат печати</span><strong id="metric-format">A4 landscape</strong></div>
+          <div class="metric"><span>На одном листе</span><strong id="metric-count">1 сертификат</strong></div>
+          <div class="metric"><span id="metric-source-label">Шрифт</span><strong id="metric-source">Foglihten No06</strong></div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <div class="print-root" id="print-root" aria-hidden="true"></div>
+
+  <script>
+    (() => {
+      const controls = {
+        format: [...document.querySelectorAll('input[name="format"]')],
+        amount: document.querySelector('#amount'),
+        note: document.querySelector('#note'),
+        color: document.querySelector('#color'),
+        copies: document.querySelector('#copies'),
+        size: document.querySelector('#size'),
+        x: document.querySelector('#x'),
+        y: document.querySelector('#y'),
+        guides: document.querySelector('#guides')
+      };
+      const defaults = {
+        format: 'a4', amount: '50 000 ₸', note: '', color: '#151515',
+        copies: 1, size: 142, x: 50, y: 57, guides: true
+      };
+      const preview = document.querySelector('#preview-stage');
+      const printRoot = document.querySelector('#print-root');
+      const printStyle = document.querySelector('#print-page-style');
+      const escapeHtml = (value) => value.replace(/[&<>'"]/g, character => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' })[character]);
+
+      function state() {
+        const format = controls.format.find(control => control.checked).value;
+        return {
+          format,
+          gameTemplate: format === 'game30' || format === 'game60',
+          amount: controls.amount.value.trim() || ' ',
+          note: controls.note.value.trim(),
+          color: controls.color.value,
+          copies: Math.min(100, Math.max(1, Number.parseInt(controls.copies.value, 10) || 1)),
+          size: Number(controls.size.value), x: Number(controls.x.value), y: Number(controls.y.value),
+          guides: controls.guides.checked
+        };
+      }
+
+      function textBlock(current) {
+        if (current.gameTemplate) return '';
+        const note = current.note ? `<div class="note">${escapeHtml(current.note)}</div>` : '';
+        return `<div class="certificate-text" style="--text-x:${current.x}%;--text-y:${current.y}%;--text-size:${current.size}px;--text-color:${current.color}"><div class="amount">${escapeHtml(current.amount)}</div>${note}</div>`;
+      }
+
+      function sheetMarkup(current, printing = false) {
+        const images = {
+          a4: 'certificate-a4.jpg', euro: 'certificate-euro.jpg',
+          game30: 'game-30-minutes-a4.png', game60: 'game-1-hour-a4.png'
+        };
+        const image = images[current.format];
+        const certificate = `<div class="certificate ${current.format}"><img class="certificate-background" src="${image}" alt="">${textBlock(current)}</div>`;
+        const guides = current.format === 'euro' && current.guides ? '<div class="cut-line one"></div><div class="cut-line two"></div>' : '';
+        const content = current.format === 'a4' ? certificate : current.format === 'euro' ? `<div class="euro-stack">${certificate}${certificate}${certificate}</div>${guides}` : certificate;
+        const mode = current.format === 'a4' ? 'landscape' : 'portrait';
+        return `<div class="${printing ? 'print-sheet' : 'sheet'} ${mode}">${content}</div>`;
+      }
+
+      function updateLabels(current) {
+        document.querySelector('#size-value').value = `${current.size} px`;
+        document.querySelector('#x-value').value = `${current.x}%`;
+        document.querySelector('#y-value').value = `${current.y}%`;
+        const euro = current.format === 'euro';
+        const gameTitle = current.format === 'game30' ? '30 минут' : '1 час';
+        document.querySelector('#format-badge').textContent = current.gameTemplate ? `A4 · игра ${gameTitle}` : euro ? 'A4 · вертикально' : 'A4 · горизонтально';
+        document.querySelector('#sheet-info').textContent = current.gameTemplate ? `3 сертификата · ${gameTitle} игры` : euro ? '3 сертификата · 210 × 99 мм' : '1 сертификат · 297 × 210 мм';
+        document.querySelector('#metric-format').textContent = current.gameTemplate || euro ? 'A4 portrait' : 'A4 landscape';
+        document.querySelector('#metric-count').textContent = current.gameTemplate || euro ? '3 сертификата' : '1 сертификат';
+        document.querySelector('#text-settings-title').textContent = current.gameTemplate ? 'Готовый игровой шаблон' : 'Текст на сертификате';
+        document.querySelector('#template-note').hidden = !current.gameTemplate;
+        document.querySelector('#custom-text-fields').hidden = current.gameTemplate;
+        document.querySelector('#color-control').hidden = current.gameTemplate;
+        document.querySelector('#layout-settings').hidden = current.gameTemplate;
+        document.querySelector('#metric-source-label').textContent = current.gameTemplate ? 'Источник' : 'Шрифт';
+        document.querySelector('#metric-source').textContent = current.gameTemplate ? 'Ваш PDF-шаблон' : 'Foglihten No06';
+      }
+
+      function render() {
+        const current = state();
+        controls.copies.value = current.copies;
+        updateLabels(current);
+        preview.innerHTML = sheetMarkup(current);
+        printRoot.innerHTML = Array.from({ length: current.copies }, () => sheetMarkup(current, true)).join('');
+        const page = current.format === 'a4' ? 'A4 landscape' : 'A4 portrait';
+        printStyle.textContent = `@page { size: ${page}; margin: 0; }`;
+        document.documentElement.style.setProperty('--print-size-a4', `${current.size * 0.265}mm`);
+        document.documentElement.style.setProperty('--print-size-euro', `${current.size * 0.265}mm`);
+      }
+
+      Object.values(controls).flat().forEach(control => control.addEventListener('input', render));
+      controls.format.forEach(control => control.addEventListener('change', () => {
+        if (control.value === 'a4' || control.value === 'euro') controls.size.value = control.value === 'a4' ? 142 : 72;
+        render();
+      }));
+      document.querySelector('#print').addEventListener('click', async () => {
+        render();
+        if (document.fonts && document.fonts.ready) await document.fonts.ready;
+        window.print();
+      });
+      document.querySelector('#reset').addEventListener('click', () => {
+        controls.format.forEach(control => { control.checked = control.value === defaults.format; });
+        ['amount', 'note', 'color', 'copies', 'size', 'x', 'y'].forEach(key => { controls[key].value = defaults[key]; });
+        controls.guides.checked = defaults.guides;
+        render();
+      });
+      render();
+    })();
+  </script>
+</body>
+</html>
